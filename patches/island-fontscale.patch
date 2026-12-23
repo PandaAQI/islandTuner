@@ -1,0 +1,116 @@
+diff -ruN a/Modules/DIsland/Activities/HomeCompact.qml b/Modules/DIsland/Activities/HomeCompact.qml
+--- a/Modules/DIsland/Activities/HomeCompact.qml	2026-12-23 09:35:31.792932988 +0800
++++ b/Modules/DIsland/Activities/HomeCompact.qml	2026-12-23 09:35:31.792307190 +0800
+@@ -19,7 +19,15 @@
+ 
+     readonly property bool tight: root.controller.homeCompactTight
+     readonly property real slotSize: root.tight ? Theme.iconSize : Theme.iconSizeLarge
+-    readonly property real textSize: root.tight ? Theme.fontSizeSmall : Theme.fontSizeMedium
++    // 灵动岛专用字号/图标倍率（barConfigs[].islandHomeFontScale，0.5-2.0，默认 1.0）
++    // 从 barConfigs 取最新栏配置，插件/设置改动后即时重算，无需重启。
++    readonly property var liveBarConfig: {
++        SettingsData.barConfigs;
++        const current = root.controller.barConfig;
++        return current?.id ? (SettingsData.getBarConfig(current.id) ?? current) : current;
++    }
++    readonly property real homeFontScale: Math.max(0.5, Math.min(2.0, Number(SettingsData.islandSettings(root.liveBarConfig)?.islandHomeFontScale ?? 1.0)))
++    readonly property real textSize: (root.tight ? Theme.fontSizeSmall : Theme.fontSizeMedium) * root.homeFontScale
+     readonly property real iconSize: root.textSize + Theme.spacingXS
+     readonly property real statusIconSize: root.textSize + Theme.spacingXXS
+ 
+diff -ruN a/Modules/DIsland/Activities/MediaCompact.qml b/Modules/DIsland/Activities/MediaCompact.qml
+--- a/Modules/DIsland/Activities/MediaCompact.qml	2026-12-23 09:35:31.792967133 +0800
++++ b/Modules/DIsland/Activities/MediaCompact.qml	2026-12-23 09:35:31.792329991 +0800
+@@ -1,6 +1,7 @@
+ pragma ComponentBehavior: Bound
+ 
+ import QtQuick
++import qs.Common
+ import qs.Modules.SurfaceWidgets
+ 
+ MediaActivityFace {
+@@ -14,6 +15,13 @@
+     lyricsEnabled: controller.mediaLyrics
+     scrollLyrics: controller.mediaScrollLyrics
+     maxLength: controller.mediaCompactMaxLength
++    // 跟随灵动岛字号倍率（barConfigs[].islandHomeFontScale，0.5-2.0，默认 1.0）
++    readonly property var liveBarConfig: {
++        SettingsData.barConfigs;
++        const current = controller.barConfig;
++        return current?.id ? (SettingsData.getBarConfig(current.id) ?? current) : current;
++    }
++    contentScale: Math.max(0.5, Math.min(2.0, Number(SettingsData.islandSettings(root.liveBarConfig)?.islandHomeFontScale ?? 1.0)))
+     function updateLength() {
+         controller.setMediaContentLength(isVertical ? implicitHeight : implicitWidth);
+     }
+diff -ruN a/Modules/DIsland/Activities/NotificationCompact.qml b/Modules/DIsland/Activities/NotificationCompact.qml
+--- a/Modules/DIsland/Activities/NotificationCompact.qml	2026-12-23 09:35:31.792985788 +0800
++++ b/Modules/DIsland/Activities/NotificationCompact.qml	2026-12-23 09:35:31.792339764 +0800
+@@ -15,12 +15,20 @@
+     property real iconSize: 36
+ 
+     readonly property bool isVertical: root.controller.isVertical
++    // 跟随灵动岛字号倍率（barConfigs[].islandHomeFontScale，0.5-2.0，默认 1.0）
++    readonly property var liveBarConfig: {
++        SettingsData.barConfigs;
++        const current = root.controller.barConfig;
++        return current?.id ? (SettingsData.getBarConfig(current.id) ?? current) : current;
++    }
++    readonly property real homeFontScale: Math.max(0.5, Math.min(2.0, Number(SettingsData.islandSettings(root.liveBarConfig)?.islandHomeFontScale ?? 1.0)))
++    readonly property real effectiveIconSize: Math.min(32, root.iconSize * root.homeFontScale)
+     readonly property string headerText: root.notificationModel.appName + (root.notificationModel.timeText ? " · " + root.notificationModel.timeText : "")
+     readonly property string summaryText: root.dense && !root.notificationModel.summarized && root.notificationModel.appName ? root.notificationModel.appName + " · " + root.notificationModel.summary : root.notificationModel.summary
+-    readonly property real measuredWidth: Theme.spacingS * 3 + root.iconSize + Theme.spacingXS + Math.max(root.dense || root.notificationModel.summarized ? 0 : headerLabel.implicitWidth, summaryLabel.implicitWidth)
++    readonly property real measuredWidth: Theme.spacingS * 3 + root.effectiveIconSize + Theme.spacingXS + Math.max(root.dense || root.notificationModel.summarized ? 0 : headerLabel.implicitWidth, summaryLabel.implicitWidth)
+ 
+     function pushMeasuredLength() {
+-        root.controller.setNotificationContentLength(root.isVertical ? root.iconSize + Theme.spacingS * 2 : root.measuredWidth);
++        root.controller.setNotificationContentLength(root.isVertical ? root.effectiveIconSize + Theme.spacingS * 2 : root.measuredWidth);
+     }
+ 
+     onMeasuredWidthChanged: root.pushMeasuredLength()
+@@ -31,7 +39,7 @@
+     DCircularImage {
+         anchors.centerIn: parent
+         visible: root.isVertical
+-        width: root.iconSize
++        width: root.effectiveIconSize
+         height: width
+         imageSource: root.notificationModel.imageSource
+         fallbackIcon: root.notificationModel.fallbackIcon
+@@ -50,7 +58,7 @@
+ 
+         DCircularImage {
+             anchors.verticalCenter: parent.verticalCenter
+-            width: root.iconSize
++            width: root.effectiveIconSize
+             height: width
+             imageSource: root.notificationModel.imageSource
+             fallbackIcon: root.notificationModel.fallbackIcon
+@@ -60,7 +68,7 @@
+ 
+         Column {
+             anchors.verticalCenter: parent.verticalCenter
+-            width: parent.width - root.iconSize - parent.spacing
++            width: parent.width - root.effectiveIconSize - parent.spacing
+             spacing: 1
+ 
+             StyledText {
+@@ -70,7 +78,7 @@
+                 visible: !root.dense && !root.notificationModel.summarized
+                 text: root.headerText
+                 color: root.secondaryForeground
+-                font.pixelSize: Theme.fontSizeSmall
++                font.pixelSize: Theme.fontSizeSmall * root.homeFontScale
+                 font.weight: Theme.fontWeightMedium
+                 wrapMode: Text.NoWrap
+                 elide: Text.ElideRight
+@@ -82,7 +90,7 @@
+                 width: parent.width
+                 text: root.summaryText
+                 color: root.foreground
+-                font.pixelSize: root.dense ? Theme.fontSizeSmall : Theme.fontSizeMedium
++                font.pixelSize: (root.dense ? Theme.fontSizeSmall : Theme.fontSizeMedium) * root.homeFontScale
+                 font.weight: Theme.fontWeightMedium
+                 wrapMode: Text.NoWrap
+                 elide: Text.ElideRight

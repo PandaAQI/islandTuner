@@ -1,0 +1,18 @@
+{
+  "id": "islandTuner",
+  "name": "灵动岛缩放",
+  "description": "调节灵动岛紧凑行的字号和图标大小（50%-200%）：滑块即时生效，倍率保存在灵动岛栏配置的 islandHomeFontScale 里；支持快捷档位和 IPC。需要自定义 shell 的灵动岛缩放补丁。",
+  "version": "1.0.0",
+  "author": "PandaAQI",
+  "type": "daemon",
+  "capabilities": [
+    "daemon"
+  ],
+  "component": "./IslandTunerDaemon.qml",
+  "settings": "./IslandTunerSettings.qml",
+  "icon": "zoom_in",
+  "permissions": [
+    "settings_read",
+    "settings_write"
+  ]
+}
